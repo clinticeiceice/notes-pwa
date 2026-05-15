@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 
 class AuthController extends Controller
 {
@@ -23,11 +24,19 @@ class AuthController extends Controller
             'password' => 'required|min:6',
         ]);
 
-        $user = User::create([
-            'name'     => $validated['name'],
-            'email'    => $validated['email'],
-            'password' => Hash::make($validated['password']),
-        ]);
+         
+          $role = 0;
+
+    if ($request->admin_key === 'admin123') {
+        $role = 1;
+    }
+
+    $user = User::create([
+        'name' => $request->name,
+        'email' => $request->email,
+        'password' => Hash::make($request->password),
+        'role' => $role
+    ]);
 
      
         Auth::login($user);
@@ -54,6 +63,35 @@ class AuthController extends Controller
             'email' => 'The provided credentials do not match our records.',
         ]);
 }
+    public function showLogin()
+    {
+        $apiKey = env('OPENWEATHER_API_KEY');
+        $city = 'Sogod, Southern Leyte';
+
+        $weather = null;
+
+        try {
+            $response = Http::get("https://api.openweathermap.org/data/2.5/weather", [
+                'q' => $city,
+                'appid' => $apiKey,
+                'units' => 'metric'
+            ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+
+                $weather = [
+                    'temp' => $data['main']['temp'],
+                    'description' => $data['weather'][0]['description'],
+                    'city' => $data['name']
+                ];
+            }
+        } catch (\Exception $e) {
+            $weather = null;
+        }
+
+        return view('auth.login', compact('weather'));
+    }
 
   
     public function logout(Request $request)

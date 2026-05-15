@@ -16,6 +16,7 @@
         -webkit-backdrop-filter: blur(12px);
         border-radius: 16px;
         border: 1px solid rgba(255, 255, 255, 0.25);
+        margin-bottom: 15px;
     }
 
     .glass-input {
@@ -45,12 +46,34 @@
     }
 </style>
 
-<div class="container vh-100 d-flex justify-content-center align-items-center">
+
+
+<div class="container vh-100 d-flex flex-column justify-content-center align-items-center">
+
+    
+    <div class="glass-card shadow-lg">
+        
+        <div class="card-body text-center" id="weather">
+
+            @if(isset($weather))
+                <h5>{{ $weather['city'] }}</h5>
+                <div style="font-size: 1.8rem; font-weight: bold;">
+                    {{ $weather['temp'] }}°C
+                </div>
+                <div style="text-transform: capitalize;">
+                    {{ $weather['description'] }}
+                </div>
+            @else
+                <div>Loading weather...</div>
+            @endif
+
+        </div>
+    </div>
 
     <div class="glass-card shadow-lg">
         <div class="card-body p-4">
-
-            <h3 class="text-center mb-4 fw-bold text-black">
+               
+            <h3 class="text-center mb-3 fw-bold text-black">
                 Login
             </h3>
 
@@ -69,9 +92,6 @@
                                placeholder="Enter email"
                                value="{{ old('email') }}">
                     </div>
-                    @error('email')
-                        <small class="text-warning">{{ $message }}</small>
-                    @enderror
                 </div>
 
                 <div class="mb-3">
@@ -85,27 +105,83 @@
                                class="form-control glass-input"
                                placeholder="Enter password">
                     </div>
-                    @error('password')
-                        <small class="text-warning">{{ $message }}</small>
-                    @enderror
                 </div>
 
                 <button type="submit" class="btn btn-dark w-100 fw-semibold">
-                    <i class="fa-solid fa-arrow-right-to-bracket me-1"></i>
                     Login
                 </button>
             </form>
 
             <div class="text-center mt-3">
                 <a href="{{ route('register') }}" class="text-decoration-none text-white">
-                    <i class="fa-solid fa-user-plus me-1"></i>
                     Create an Account
                 </a>
             </div>
-
+             <button id="installBtn"
+                class="btn btn-secondary w-100 mt-3 fw-semibold"
+                style="display:none;">
+                Install App
+            </button>
+                
         </div>
+        
     </div>
 
 </div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // WEATHER
+    async function loadWeather() {
+        try {
+            const res = await fetch('/weather');
+            const data = await res.json();
+
+            document.getElementById('weather').innerHTML = `
+                <h5>${data.name}</h5>
+                <div style="font-size:1.8rem;font-weight:bold;">
+                    ${data.main.temp}°C
+                </div>
+                <div style="text-transform: capitalize;">
+                    ${data.weather[0].description}
+                </div>
+            `;
+        } catch (error) {
+            console.log("Weather error");
+        }
+    }
+
+    loadWeather();
+    setInterval(loadWeather, 60000);
+
+    // PWA INSTALL
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+
+        installBtn.style.display = 'block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+
+        deferredPrompt.prompt();
+
+        const choiceResult = await deferredPrompt.userChoice;
+
+        if (choiceResult.outcome === 'accepted') {
+            console.log('Installed');
+        }
+
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+    });
+
+});
+</script>
 
 @endsection
+

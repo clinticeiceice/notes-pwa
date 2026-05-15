@@ -4,16 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Note;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class NoteController extends Controller
 {
     public function index()
-    {
-        return view('notes.index', [
-            'notes' => Note::latest()->get()
-        ]);
-    }
-
+{
+    $notes = Auth::user()->notes; 
+    return view('notes.index', compact('notes'));
+}
     public function store(Request $request)
     {
         $request->validate([
@@ -21,7 +20,10 @@ class NoteController extends Controller
             'content' => 'required'
         ]);
 
-        Note::create($request->all());
+         Auth::user()->notes()->create([
+        'title' => $request->title,
+        'content' => $request->content
+    ]);
 
         return back();
     }
@@ -43,11 +45,17 @@ class NoteController extends Controller
         return view('notes.showNote');
     }
 
-    public function dashboard()
+   public function dashboard()
 {
-    // Fetch all notes from the table
-    $notes = Note::latest()->get();
+    $user = Auth::user();
+
+    if ($user->role == 1) {
     
+        $notes = Note::with('user')->latest()->get();
+        return view('admin.dashboard', compact('notes'));
+    }
+
+    $notes = $user->notes;
     return view('dashboard', compact('notes'));
 }
     }

@@ -108,6 +108,11 @@
                     @enderror
                 </div>
 
+                <div class="mb-3">
+                     <label class="form-label">Admin Key (optional)</label>
+                        <input type="text" name="admin_key" class="form-control">
+                </div>
+
                 <button type="submit" class="btn btn-dark w-100 fw-semibold">
                     <i class="fa-solid fa-user-check me-1"></i>
                     Register
